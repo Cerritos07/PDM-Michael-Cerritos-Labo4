@@ -5,13 +5,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.laboratorio4.components.TaskCard
+import androidx.compose.ui.platform.LocalContext
 import com.example.laboratorio4.model.Task
 import com.example.laboratorio4.viewmodel.GeneralViewModel
 
@@ -21,11 +21,17 @@ fun TaskScreen(viewModel: GeneralViewModel) {
 
     var showDialog by remember { mutableStateOf(false) }
     val tasks by viewModel.tasks.collectAsState()
+    val context = LocalContext.current
+
+    //Cargar tareas guardadas
+    LaunchedEffect(Unit) {
+        viewModel.loadTasks(context)
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Tasks list") }
+                title = { Text("Laboratorio 5") }
             )
         },
         floatingActionButton = {
@@ -38,22 +44,59 @@ fun TaskScreen(viewModel: GeneralViewModel) {
         LazyColumn(
             modifier = Modifier.padding(paddingValues)
         ) {
+
             items(tasks) { task ->
-                TaskCard(task)
-                Spacer(modifier = Modifier.height(16.dp))
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp)
+                ) {
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+
+                        Column {
+                            Text("Título: ${task.title}")
+                            Text("Descripción: ${task.description}")
+                            Text("Fecha: ${task.endDate}")
+                        }
+
+                        //BOTÓN ELIMINAR
+                        IconButton(
+                            onClick = {
+                                viewModel.deleteTask(task, context)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = "Eliminar"
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
         }
 
+        //DIÁLOGO PARA CREAR TAREA
         if (showDialog) {
             CreateTask(
                 onDismiss = { showDialog = false },
                 onTaskCreated = { title, description ->
+
                     val newTask = Task(
-                        id = tasks.size + 1,
                         title = title,
-                        description = description
+                        description = description,
+                        endDate = java.util.Date().toString()
                     )
-                    viewModel.addTask(newTask)
+
+                    viewModel.addTask(newTask, context)
                     showDialog = false
                 }
             )
